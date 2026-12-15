@@ -1,2 +1,0 @@
-# album-dibujos
-dibujos
