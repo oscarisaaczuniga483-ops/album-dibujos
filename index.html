@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Librito de Dibujos</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Lora:ital,wght@0,400;1,400&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #2c2523;
+            background-image: radial-gradient(#3d3330 1px, transparent 1px);
+            background-size: 20px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Lora', serif;
+            overflow: hidden;
+            color: #333;
+        }
+
+        /* Contenedor principal del libro */
+        .book-container {
+            position: relative;
+            width: 90vw;
+            max-width: 420px;
+            height: 75vh;
+            max-height: 600px;
+            perspective: 1500px;
+        }
+
+        /* Estilo base de cada hoja */
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: #fdfbf7;
+            border-radius: 5px 15px 15px 5px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 10px 0 20px rgba(0,0,0,0.05);
+            padding: 30px 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transform-origin: left center;
+            transition: transform 0.8s cubic-bezier(0.645, 0.045, 0.355, 1);
+            backface-visibility: hidden;
+            border-left: 8px solid #d4c5b3;
+        }
+
+        /* Hojas ya pasadas */
+        .page.flipped {
+            transform: rotateY(-180deg);
+            pointer-events: none;
+        }
+
+        /* Tapa del libro (Portada) */
+        .cover {
+            background: linear-gradient(135deg, #5c3a21 0%, #3d2412 100%);
+            color: #f4e8d1;
+            border-left: 12px solid #29170a;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border: 2px solid #8c6239;
+        }
+
+        .cover-frame {
+            border: 2px solid #d4af37;
+            padding: 40px 20px;
+            width: 90%;
+            height: 85%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 8px;
+        }
+
+        .cover h1 {
+            font-family: 'Caveat', cursive;
+            font-size: 2.8rem;
+            margin-bottom: 15px;
+            color: #f7dfa4;
+        }
+
+        .cover p {
+            font-size: 1rem;
+            opacity: 0.85;
+            font-style: italic;
+        }
+
+        /* Estilo de la carta */
+        .letter-content {
+            font-family: 'Caveat', cursive;
+            font-size: 1.5rem;
+            line-height: 1.5;
+            color: #2b2b2b;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .letter-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #5c3a21;
+        }
+
+        /* Estilo de las páginas de dibujos */
+        .drawing-page {
+            align-items: center;
+            text-align: center;
+        }
+
+        .drawing-frame {
+            width: 100%;
+            height: 78%;
+            background: #fff;
+            padding: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border: 1px solid #e0d8c8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .drawing-frame img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .caption {
+            font-family: 'Caveat', cursive;
+            font-size: 1.4rem;
+            color: #555;
+            margin-top: 8px;
+        }
+
+        .page-num {
+            font-size: 0.8rem;
+            color: #999;
+            text-align: center;
+        }
+
+        /* Controles inferiores */
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .indicator {
+            color: #f4e8d1;
+            font-size: 0.9rem;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        button {
+            background-color: #d4af37;
+            color: #29170a;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 25px;
+            font-family: 'Lora', serif;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #f0ca4d;
+            transform: scale(1.05);
+        }
+
+        button:disabled {
+            background-color: #665c4e;
+            color: #999;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Botón flotante de música */
+        .music-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 8px 15px;
+            font-size: 0.9rem;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="musica.mp3" type="audio/mpeg">
+    </audio>
+
+    <button class="music-btn" id="music-toggle" onclick="toggleMusic()">🎵 Música: OFF</button>
+
+    <div class="book-container" id="book">
+        
+        <!-- TAPA / PORTADA -->
+        <div class="page cover">
+            <div class="cover-frame">
+                <h1>Pequeños Trazos</h1>
+                <p>Una colección hecha con cariño</p>
+                <p style="margin-top: 30px; font-size: 0.85rem;">(Toca "Siguiente" para abrir)</p>
+            </div>
+        </div>
+
+        <!-- LA CARTA -->
+        <div class="page">
+            <div class="letter-content">
+                <div class="letter-title">Para ti,</div>
+                <p>
+                    Aquí puedes escribir tu carta completa. Si escribes bastante texto, puedes hacer scroll hacia abajo dentro de esta misma hoja sin que se desordene el libro.
+                </p>
+                <br>
+                <p>
+                    A continuación verás 12 dibujos que hice pensando en esto. Espero que te gusten mucho.
+                </p>
+                <br>
+                <p style="text-align: right;">Con cariño,<br>Tu nombre</p>
+            </div>
+            <div class="page-num">- Carta -</div>
+        </div>
+
+        <!-- DIBUJO 1 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo1.jpg" alt="Dibujo 1"></div>
+            <div class="caption">Dibujo #1</div>
+            <div class="page-num">- 1 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 2 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo2.jpg" alt="Dibujo 2"></div>
+            <div class="caption">Dibujo #2</div>
+            <div class="page-num">- 2 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 3 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo3.jpg" alt="Dibujo 3"></div>
+            <div class="caption">Dibujo #3</div>
+            <div class="page-num">- 3 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 4 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo4.jpg" alt="Dibujo 4"></div>
+            <div class="caption">Dibujo #4</div>
+            <div class="page-num">- 4 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 5 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo5.jpg" alt="Dibujo 5"></div>
+            <div class="caption">Dibujo #5</div>
+            <div class="page-num">- 5 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 6 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo6.jpg" alt="Dibujo 6"></div>
+            <div class="caption">Dibujo #6</div>
+            <div class="page-num">- 6 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 7 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo7.jpg" alt="Dibujo 7"></div>
+            <div class="caption">Dibujo #7</div>
+            <div class="page-num">- 7 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 8 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo8.jpg" alt="Dibujo 8"></div>
+            <div class="caption">Dibujo #8</div>
+            <div class="page-num">- 8 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 9 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo9.jpg" alt="Dibujo 9"></div>
+            <div class="caption">Dibujo #9</div>
+            <div class="page-num">- 9 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 10 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo10.jpg" alt="Dibujo 10"></div>
+            <div class="caption">Dibujo #10</div>
+            <div class="page-num">- 10 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 11 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo11.jpg" alt="Dibujo 11"></div>
+            <div class="caption">Dibujo #11</div>
+            <div class="page-num">- 11 / 12 -</div>
+        </div>
+
+        <!-- DIBUJO 12 -->
+        <div class="page drawing-page">
+            <div class="drawing-frame"><img src="dibujo12.jpg" alt="Dibujo 12"></div>
+            <div class="caption">Dibujo #12 ✨</div>
+            <div class="page-num">- 12 / 12 -</div>
+        </div>
+
+    </div>
+
+    <div class="controls">
+        <button id="prev-btn" onclick="prevPage()" disabled>← Anterior</button>
+        <span class="indicator" id="page-indicator">Tapa</span>
+        <button id="next-btn" onclick="nextPage()">Siguiente →</button>
+    </div>
+
+    <script>
+        const pages = document.querySelectorAll('.page');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const indicator = document.getElementById('page-indicator');
+        const music = document.getElementById('bg-music');
+        const musicBtn = document.getElementById('music-toggle');
+        
+        let currentPage = 0;
+        let isMusicPlaying = false;
+
+        // Asigna el z-index automáticamente de mayor a menor
+        pages.forEach((page, index) => {
+            page.style.zIndex = pages.length - index;
+        });
+
+        function updateUI() {
+            prevBtn.disabled = currentPage === 0;
+            nextBtn.disabled = currentPage === pages.length - 1;
+
+            if (currentPage === 0) {
+                indicator.textContent = "Tapa";
+            } else if (currentPage === 1) {
+                indicator.textContent = "Carta";
+            } else {
+                indicator.textContent = `${currentPage - 1} / 12`;
+            }
+        }
+
+        function nextPage() {
+            if (currentPage === 0 && !isMusicPlaying) {
+                playMusic();
+            }
+
+            if (currentPage < pages.length - 1) {
+                pages[currentPage].classList.add('flipped');
+                currentPage++;
+                updateUI();
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 0) {
+                currentPage--;
+                pages[currentPage].classList.remove('flipped');
+                updateUI();
+            }
+        }
+
+        function playMusic() {
+            music.play().then(() => {
+                isMusicPlaying = true;
+                musicBtn.textContent = "🎵 Música: ON";
+            }).catch(() => {});
+        }
+
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                music.pause();
+                isMusicPlaying = false;
+                musicBtn.textContent = "🎵 Música: OFF";
+            } else {
+                playMusic();
+            }
+        }
+
+        // Navegación con flechas del teclado
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextPage();
+            if (e.key === 'ArrowLeft') prevPage();
+        });
+
+        // Navegación deslizando el dedo en celular (Swipe)
+        let touchStartX = 0;
+        document.addEventListener('touchstart', e => {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+        document.addEventListener('touchend', e => {
+            let touchEndX = e.changedTouches[0].screenX;
+            if (touchStartX - touchEndX > 50) nextPage();
+            if (touchEndX - touchStartX > 50) prevPage();
+        });
+    </script>
+</body>
+</html>
